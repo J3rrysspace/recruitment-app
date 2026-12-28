@@ -1,1 +1,12 @@
-/*  /index.html  200
+# Rewrite every React route explicitly so static files such as robots.txt and
+# sitemap.xml remain eligible for direct serving by Netlify.
+/careers /index.html 200
+/jobs /index.html 200
+/jobs/* /index.html 200
+/login /index.html 200
+/signup /index.html 200
+/forgot-password /index.html 200
+/reset-password /index.html 200
+/candidate /index.html 200
+/recruiter /index.html 200
+/admin /index.html 200

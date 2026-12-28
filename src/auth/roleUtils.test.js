@@ -19,6 +19,11 @@ describe('roleUtils', () => {
     expect(normalizeMemberships([], null)).toEqual([])
   })
 
+  it('uses legacy role only when membership infrastructure is missing', () => {
+    expect(normalizeMemberships(null, 'recruiter')).toEqual(['candidate', 'recruiter'])
+    expect(normalizeMemberships([], 'recruiter')).toEqual([])
+  })
+
   it('does not let a stale legacy role override authoritative membership rows', () => {
     expect(normalizeMemberships([{ role: 'candidate' }], 'recruiter')).toEqual(['candidate'])
   })

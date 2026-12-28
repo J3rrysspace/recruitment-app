@@ -1,7 +1,9 @@
-﻿import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useRecruitFlowData } from '../data/useRecruitFlowData'
 import { useAuth } from '../auth/useAuth'
+
+import { updatePageMetadata } from '../lib/pageMetadata'
 
 function JobDetails() {
   const { jobId } = useParams()
@@ -13,6 +15,19 @@ function JobDetails() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(null)
   const hasApplied = applications.some((application) => application.jobId === jobId)
+
+  useEffect(() => {
+    const title = job ? `${job.title} | RecruitFlow Careers` : 'Job details | RecruitFlow Careers'
+    const description = job
+      ? `${job.title} in ${job.location}. Explore this ${job.type.toLowerCase()} opening on RecruitFlow.`
+      : 'View current job details and application information on RecruitFlow.'
+    updatePageMetadata({
+      title,
+      description,
+      canonicalPath: `/jobs/${encodeURIComponent(jobId)}`,
+      robots: job?.status === 'Open' ? 'index, follow' : 'noindex, follow',
+    })
+  }, [job, jobId])
 
   async function handleSubmit(event) {
     event.preventDefault()

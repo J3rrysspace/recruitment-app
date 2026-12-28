@@ -50,6 +50,13 @@ export function RecruitFlowDataProvider({ children }) {
 
   const refresh = useCallback(async () => {
     if (authLoading) return
+    if (!supabaseConfigured) {
+      setJobs([])
+      setApplications([])
+      setError('RecruitFlow data is unavailable because Supabase is not configured.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setError('')
     try {
@@ -74,7 +81,13 @@ export function RecruitFlowDataProvider({ children }) {
     try {
       const { data, error: requestError } = await request
       if (requestError) throw requestError
-      await success?.(data)
+      try {
+        await success?.(data)
+      } catch (refreshError) {
+        const message = `The change was saved, but current data could not be refreshed. ${refreshError.message || ''}`.trim()
+        setError(message)
+        return { ok: true, data, warning: message }
+      }
       return { ok: true, data }
     } catch (requestError) {
       const message = requestError.code === '23505'
@@ -110,10 +123,10 @@ export function RecruitFlowDataProvider({ children }) {
     return runMutation(supabase.from('jobs').update(updates).eq('id', jobId), async () => { await refreshJobs(); await refreshApplications() })
   }, [canRecruiter, refreshApplications, refreshJobs, runMutation])
 
-  const deleteJob = useCallback(async (jobId) => {
-    if (!canRecruiter) return { ok: false, message: 'Recruiter access is required to delete jobs.' }
+  const closeJob = useCallback(async (jobId) => {
+    if (!canRecruiter) return { ok: false, message: 'Recruiter access is required to close jobs.' }
     return runMutation(
-      supabase.from('jobs').delete().eq('id', jobId),
+      supabase.from('jobs').update({ status: 'closed' }).eq('id', jobId),
       async () => { await refreshJobs(); await refreshApplications() },
     )
   }, [canRecruiter, refreshApplications, refreshJobs, runMutation])
@@ -128,21 +141,41 @@ export function RecruitFlowDataProvider({ children }) {
     if (currentStatus && !canRecruiterTransition(currentStatus, status)) {
       return { ok: false, message: 'This application status transition is not allowed.' }
     }
-    return runMutation(supabase.from('applications').update({ status: status.toLowerCase() }).eq('id', applicationId), refreshApplications)
-  }, [canRecruiter, refreshApplications, runMutation])
+    const request = hasRole('admin')
+      ? supabase.rpc('admin_set_application_status', {
+        p_application_id: applicationId,
+        p_status: status.toLowerCase(),
+        p_reason_code: 'correction',
+      })
+      : supabase.from('applications').update({ status: status.toLowerCase() }).eq('id', applicationId)
+    return runMutation(request, refreshApplications)
+  }, [canRecruiter, hasRole, refreshApplications, runMutation])
 
   const withdrawApplication = useCallback(async (applicationId) => {
     if (!canCandidate || !user) return { ok: false, message: 'Sign in with a candidate account to withdraw an application.' }
-    return runMutation(supabase.from('applications').delete().eq('id', applicationId), refreshApplications)
+    return runMutation(
+      supabase.rpc('withdraw_application', { p_application_id: applicationId }),
+      refreshApplications,
+    )
   }, [canCandidate, refreshApplications, runMutation, user])
+
+  const requestRecruiterAccess = useCallback(async () => {
+    if (!canCandidate || !user) {
+      return { ok: false, message: 'Sign in with a candidate account to request recruiter access.' }
+    }
+    return runMutation(
+      supabase.rpc('request_recruiter_access'),
+      refresh,
+    )
+  }, [canCandidate, refresh, runMutation, user])
 
   const value = useMemo(() => ({
     jobs, applications, loading, error, refresh, refreshJobs, refreshApplications,
-    addJob, updateJob, deleteJob, addApplication, updateApplicationStatus, withdrawApplication,
+    addJob, updateJob, closeJob, addApplication, updateApplicationStatus, withdrawApplication, requestRecruiterAccess,
     activeCandidateEmail: profile?.email || '',
     activeCandidateName: profile?.full_name || 'Candidate',
     profile,
-  }), [jobs, applications, loading, error, refresh, refreshJobs, refreshApplications, addJob, updateJob, deleteJob, addApplication, updateApplicationStatus, withdrawApplication, profile])
+  }), [jobs, applications, loading, error, refresh, refreshJobs, refreshApplications, addJob, updateJob, closeJob, addApplication, updateApplicationStatus, withdrawApplication, requestRecruiterAccess, profile])
 
   return <RecruitFlowDataContext.Provider value={value}>{children}</RecruitFlowDataContext.Provider>
 }

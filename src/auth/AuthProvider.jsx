@@ -1,7 +1,8 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase, supabaseConfigured } from '../lib/supabaseClient'
 import { AuthContext } from './AuthContext'
 import { hasMembership, normalizeMemberships } from './roleUtils'
+
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
@@ -12,6 +13,8 @@ export function AuthProvider({ children }) {
   const [memberships, setMemberships] = useState([])
   const [membershipLoading, setMembershipLoading] = useState(false)
   const [membershipError, setMembershipError] = useState('')
+  const [membershipSource, setMembershipSource] = useState('unresolved')
+  const profileRequestId = useRef(0)
 
   useEffect(() => {
     if (!supabaseConfigured) return undefined
@@ -38,9 +41,11 @@ export function AuthProvider({ children }) {
   const userId = session?.user?.id
 
   const refreshProfile = useCallback(async () => {
+    const requestId = ++profileRequestId.current
     if (!supabase || !userId) {
       setProfile(null)
       setMemberships([])
+      setMembershipSource('unresolved')
       setProfileLoading(false)
       setMembershipLoading(false)
       return null
@@ -55,6 +60,7 @@ export function AuthProvider({ children }) {
       .select('id, full_name, email, role')
       .eq('id', userId)
       .maybeSingle()
+    if (requestId !== profileRequestId.current) return null
 
     if (error) {
       setProfileError(error.message)
@@ -63,6 +69,7 @@ export function AuthProvider({ children }) {
       setProfileError('Your profile is not available. Apply the database migration, then sign in again.')
       setProfile(null)
       setMemberships([])
+      setMembershipSource('unresolved')
     } else {
       setProfile(data)
       setProfileError('')
@@ -71,18 +78,25 @@ export function AuthProvider({ children }) {
         .from('user_roles')
         .select('role')
         .eq('user_id', userId)
+      if (requestId !== profileRequestId.current) return null
 
       if (roleError) {
         if (roleError.code !== '42P01' && roleError.code !== 'PGRST205') {
           setMembershipError(roleError.message)
+          setMembershipSource('unavailable')
+        } else {
+          setMembershipSource('legacy_fallback')
         }
         setMemberships(normalizeMemberships(null, data.role))
       } else {
+        setMembershipSource('table')
         setMemberships(normalizeMemberships(roleRows, data.role))
       }
     }
-    setProfileLoading(false)
-    setMembershipLoading(false)
+    if (requestId === profileRequestId.current) {
+      setProfileLoading(false)
+      setMembershipLoading(false)
+    }
     return data
   }, [userId])
 
@@ -93,12 +107,12 @@ export function AuthProvider({ children }) {
     return () => { active = false }
   }, [authLoading, refreshProfile])
 
-  const signUp = useCallback(async ({ email, password, fullName, requestedRole }) => {
+  const signUp = useCallback(async ({ email, password, fullName }) => {
     if (!supabase) throw new Error('Supabase is not configured. Check src/.env.local and restart Vite.')
     return supabase.auth.signUp({
       email,
       password,
-      options: { data: { full_name: fullName, requested_role: requestedRole } },
+      options: { data: { full_name: fullName } },
     })
   }, [])
 
@@ -146,6 +160,7 @@ export function AuthProvider({ children }) {
     memberships,
     membershipLoading,
     membershipError,
+    membershipSource,
     hasRole: (role) => hasMembership(memberships, role),
     authLoading,
     profileLoading,
@@ -157,7 +172,7 @@ export function AuthProvider({ children }) {
     resetPassword,
     updatePassword,
     updateProfile,
-  }), [session, profile, memberships, membershipLoading, membershipError, authLoading, profileLoading, profileError, refreshProfile, signUp, signIn, signOut, resetPassword, updatePassword, updateProfile])
+  }), [session, profile, memberships, membershipLoading, membershipError, membershipSource, authLoading, profileLoading, profileError, refreshProfile, signUp, signIn, signOut, resetPassword, updatePassword, updateProfile])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

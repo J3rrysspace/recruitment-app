@@ -55,6 +55,7 @@ a {
 }
 
 .navbar {
+  position: relative;
   height: 80px;
   max-width: 1200px;
   margin: 0 auto;
@@ -63,6 +64,15 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.nav-feedback {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% - 8px);
+  right: 20px;
+  max-width: min(420px, calc(100vw - 40px));
+  margin: 0;
 }
 
 .logo {

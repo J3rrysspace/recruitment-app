@@ -1,6 +1,12 @@
-﻿import { Link, useNavigate } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+
+import { updatePageMetadata } from '../lib/pageMetadata'
 
 function NotFound() {
+  useEffect(() => {
+    updatePageMetadata({ title: 'Page not found | RecruitFlow', description: 'The requested RecruitFlow page could not be found.', canonicalPath: '/', robots: 'noindex, nofollow' })
+  }, [])
   const navigate = useNavigate()
 
   return (

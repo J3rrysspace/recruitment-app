@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useRecruitFlowData } from '../data/useRecruitFlowData'
 import { useAuth } from '../auth/useAuth'
@@ -8,9 +8,14 @@ function formatDate(date) {
   return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(date))
 }
 
+import { updatePageMetadata } from '../lib/pageMetadata'
+
 function CandidateDashboard() {
-  const { jobs, applications, activeCandidateEmail, activeCandidateName, loading, error, refresh, withdrawApplication } = useRecruitFlowData()
-  const { updateProfile } = useAuth()
+  useEffect(() => {
+    updatePageMetadata({ title: 'Candidate Dashboard | RecruitFlow', description: 'Manage your RecruitFlow profile and job applications.', canonicalPath: '/candidate', robots: 'noindex, nofollow' })
+  }, [])
+  const { jobs, applications, activeCandidateEmail, activeCandidateName, loading, error, refresh, withdrawApplication, requestRecruiterAccess } = useRecruitFlowData()
+  const { updateProfile, hasRole } = useAuth()
   const [statusFilter, setStatusFilter] = useState('All applications')
   const [editingProfile, setEditingProfile] = useState(false)
   const [profileName, setProfileName] = useState(activeCandidateName)
@@ -19,6 +24,7 @@ function CandidateDashboard() {
   const [withdrawingId, setWithdrawingId] = useState(null)
   const [withdrawalMessage, setWithdrawalMessage] = useState('')
   const [pendingWithdrawalId, setPendingWithdrawalId] = useState(null)
+  const [recruiterRequestMessage, setRecruiterRequestMessage] = useState('')
   const candidateApplications = applications.filter((application) => application.job)
 
   const stats = ({
@@ -65,6 +71,14 @@ function CandidateDashboard() {
     setPendingWithdrawalId(null)
   }
 
+  async function handleRecruiterRequest() {
+    setRecruiterRequestMessage('')
+    const result = await requestRecruiterAccess()
+    setRecruiterRequestMessage(result.ok
+      ? 'Recruiter access request submitted.'
+      : result.message || 'Could not submit recruiter access request.')
+  }
+
   return (
     <div className="candidate-dashboard">
       <aside className="candidate-sidebar">
@@ -105,6 +119,10 @@ function CandidateDashboard() {
               <button type="button" className="profile-edit-button" onClick={() => { setProfileName(activeCandidateName); setEditingProfile(true); setProfileMessage('') }}>Edit profile</button>
             )}
             {profileMessage && <small className="profile-message" role="status">{profileMessage}</small>}
+            {hasRole('recruiter') ? <small className="profile-message">Recruiter access is active on this account.</small> : <>
+              <button type="button" className="profile-edit-button" onClick={handleRecruiterRequest}>Request recruiter access</button>
+              {recruiterRequestMessage && <small className="profile-message" role="status">{recruiterRequestMessage}</small>}
+            </>}
           </div>
           <div className="profile-completion">
             <div><span>Application history</span><strong>{candidateApplications.length} roles</strong></div>

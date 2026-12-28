@@ -1,7 +1,18 @@
-﻿import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 
+import { updatePageMetadata } from '../lib/pageMetadata'
+
 function Landing() {
+  useEffect(() => {
+    updatePageMetadata({
+      title: 'RecruitFlow | Recruitment Platform',
+      description: 'Explore open roles and manage recruitment workflows in RecruitFlow.',
+      canonicalPath: '/',
+    })
+  }, [])
+
   return (
     <div className="app">
       <Navbar />

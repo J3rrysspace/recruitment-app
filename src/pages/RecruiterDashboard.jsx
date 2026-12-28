@@ -1,9 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useRecruitFlowData } from '../data/useRecruitFlowData'
 import { canRecruiterTransition } from '../lib/applicationTransitions'
 
+import { updatePageMetadata } from '../lib/pageMetadata'
+
 function RecruiterDashboard() {
+  useEffect(() => {
+    updatePageMetadata({ title: 'Recruiter Dashboard | RecruitFlow', description: 'Manage your RecruitFlow job listings and applications.', canonicalPath: '/recruiter', robots: 'noindex, nofollow' })
+  }, [])
   const { jobs, applications, updateApplicationStatus, loading, error, refresh } = useRecruitFlowData()
   const [applicationSearch, setApplicationSearch] = useState('')
   const [applicationStatus, setApplicationStatus] = useState('All statuses')
