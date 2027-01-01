@@ -2,11 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { supabase, supabaseConfigured } from '../lib/supabaseClient'
-import { normalizeMemberships } from '../auth/roleUtils'
 
 import { updatePageMetadata } from '../lib/pageMetadata'
 
-import { destinationForMemberships, safeReturnPath } from '../auth/loginDestination'
+import { destinationForRole, safeReturnPath } from '../auth/loginDestination'
 
 function Login() {
   useEffect(() => {
@@ -39,16 +38,8 @@ function Login() {
           .maybeSingle()
         if (profileError) throw profileError
         if (!profile) throw new Error('Your profile could not be found. Contact an administrator.')
-
-        const { data: roleRows, error: roleError } = await supabase
-          .from('user_roles')
-          .select('role')
-          .eq('user_id', sessionData.session.user.id)
-        const membershipTableMissing = roleError?.code === '42P01' || roleError?.code === 'PGRST205'
-        if (roleError && !membershipTableMissing) throw roleError
-        const memberships = normalizeMemberships(roleRows, profile?.role)
-        destination = destinationForMemberships(memberships)
-        if (!destination) throw new Error('No active account role was found. Contact an administrator.')
+        destination = destinationForRole(profile.role)
+        if (!destination) throw new Error('This account does not have candidate or recruiter access.')
       }
       navigate(destination || '/', { replace: true })
     } catch (requestError) {

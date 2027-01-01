@@ -18,4 +18,52 @@
 2. Empty-project baseline migration and permission tests, only after the user's read-only database inventory and review.
 3. CI environment-name correction and Netlify build/redirect configuration with directly related release documentation.
 
-**Next:** Step 2 approved: commit this audit log only, then fetch/check `origin/main` if needed and merge it into `reconcile-github-history`. Pause and explain any conflicts before resolving them.
+## Step 2 — Commit and merge
+
+**Status:** Done.
+
+**Evidence**
+- Committed only this audit log as `fe914f5` (`docs: record first release audit`).
+- Verified `origin/main` exists and is current at `eeaba11`.
+- Merged `origin/main` into `reconcile-github-history` as `1c74e08`; merge completed without conflicts.
+- Worktree was clean after the merge.
+- `npm run lint`, `npm test` (4 files / 15 tests), and `npm run build` all passed when run as `npm.cmd`. PowerShell initially blocked the `npm.ps1` shim under the machine execution policy; no policy setting was changed.
+
+**Next at completion:** Step 3 (recorded below).
+
+## Step 3 — CI workflow
+
+**Status:** Done.
+
+**Evidence**
+- `.github/workflows/ci.yml` already had the requested pull request/push triggers, `ubuntu-latest`, read-only contents permission, checkout/setup-node v7, npm cache, and npm ci/lint/test/build/audit commands.
+- Corrected its dummy key variable to `VITE_SUPABASE_PUBLISHABLE_KEY`, matching `src/lib/supabaseClient.js`.
+- `npm audit --audit-level=high` passed with zero vulnerabilities.
+- Searched test sources for Supabase client/network calls; no matches were found.
+
+**Next at completion:** Step 4 (recorded below).
+
+## Step 4 — Deferred features
+
+**Status:** Done.
+
+**Evidence**
+- Removed withdrawal and recruiter-access-request controls and RPC calls from the candidate dashboard/data provider.
+- Login/profile role handling now uses only the profile's single `candidate` or `recruiter` role; removed `user_roles` reads and multi-role/admin routing.
+- Removed the `/admin` route and replaced the unused admin page with a no-data placeholder; removed admin-only database table/RPC calls from the application.
+- Updated signup copy so it no longer promises recruiter approval.
+- Added role/destination tests rejecting admin and unsupported roles.
+- `npm run lint`, `npm test` (4 files / 12 tests), and `npm run build` passed via `npm.cmd`.
+- Search of active `src` code found no withdrawal action/RPC, recruiter request, multi-role table, admin route, or admin RPC references. Read-only normalization of any legacy `withdrawn` status remains; it does not enable withdrawal.
+
+**Next:** Await approval for Step 5 (provide read-only SQL for the user's project inventory).
+
+## Step 5 — Database inventory query
+
+**Status:** Done; no database was accessed.
+
+**Evidence**
+- Added [audit_release_inventory.sql](./supabase/audit_release_inventory.sql), containing SELECT-only queries for tables/RLS, policies, user-defined routines, non-internal triggers, and table/column/routine/schema grants.
+- No migration was applied and no database query was executed by this session.
+
+**Next:** User runs the SQL against the intended Supabase project and pastes the results. Step 6 depends on that inventory; do not draft/apply a baseline migration until it is available.

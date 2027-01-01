@@ -20,8 +20,8 @@ const toApplication = (row) => ({
 
 export function RecruitFlowDataProvider({ children }) {
   const { user, profile, hasRole, authLoading } = useAuth()
-  const canRecruiter = hasRole('recruiter') || hasRole('admin')
-  const canCandidate = hasRole('candidate') || hasRole('admin')
+  const canRecruiter = hasRole('recruiter')
+  const canCandidate = hasRole('candidate')
   const [jobs, setJobs] = useState([])
   const [applications, setApplications] = useState([])
   const [loading, setLoading] = useState(true)
@@ -141,41 +141,19 @@ export function RecruitFlowDataProvider({ children }) {
     if (currentStatus && !canRecruiterTransition(currentStatus, status)) {
       return { ok: false, message: 'This application status transition is not allowed.' }
     }
-    const request = hasRole('admin')
-      ? supabase.rpc('admin_set_application_status', {
-        p_application_id: applicationId,
-        p_status: status.toLowerCase(),
-        p_reason_code: 'correction',
-      })
-      : supabase.from('applications').update({ status: status.toLowerCase() }).eq('id', applicationId)
-    return runMutation(request, refreshApplications)
-  }, [canRecruiter, hasRole, refreshApplications, runMutation])
-
-  const withdrawApplication = useCallback(async (applicationId) => {
-    if (!canCandidate || !user) return { ok: false, message: 'Sign in with a candidate account to withdraw an application.' }
     return runMutation(
-      supabase.rpc('withdraw_application', { p_application_id: applicationId }),
+      supabase.from('applications').update({ status: status.toLowerCase() }).eq('id', applicationId),
       refreshApplications,
     )
-  }, [canCandidate, refreshApplications, runMutation, user])
-
-  const requestRecruiterAccess = useCallback(async () => {
-    if (!canCandidate || !user) {
-      return { ok: false, message: 'Sign in with a candidate account to request recruiter access.' }
-    }
-    return runMutation(
-      supabase.rpc('request_recruiter_access'),
-      refresh,
-    )
-  }, [canCandidate, refresh, runMutation, user])
+  }, [canRecruiter, refreshApplications, runMutation])
 
   const value = useMemo(() => ({
     jobs, applications, loading, error, refresh, refreshJobs, refreshApplications,
-    addJob, updateJob, closeJob, addApplication, updateApplicationStatus, withdrawApplication, requestRecruiterAccess,
+    addJob, updateJob, closeJob, addApplication, updateApplicationStatus,
     activeCandidateEmail: profile?.email || '',
     activeCandidateName: profile?.full_name || 'Candidate',
     profile,
-  }), [jobs, applications, loading, error, refresh, refreshJobs, refreshApplications, addJob, updateJob, closeJob, addApplication, updateApplicationStatus, withdrawApplication, requestRecruiterAccess, profile])
+  }), [jobs, applications, loading, error, refresh, refreshJobs, refreshApplications, addJob, updateJob, closeJob, addApplication, updateApplicationStatus, profile])
 
   return <RecruitFlowDataContext.Provider value={value}>{children}</RecruitFlowDataContext.Provider>
 }

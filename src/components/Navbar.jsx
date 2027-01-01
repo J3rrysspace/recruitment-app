@@ -8,6 +8,8 @@ function Navbar() {
   const [signOutError, setSignOutError] = useState('')
   const { user, hasRole, signOut } = useAuth()
   const navigate = useNavigate()
+  const dashboardPath = hasRole('recruiter') ? '/recruiter' : hasRole('candidate') ? '/candidate' : null
+
   async function handleSignOut() {
     setSigningOut(true)
     setSignOutError('')
@@ -27,7 +29,7 @@ function Navbar() {
       <button className="mobile-menu-button" type="button" aria-label="Toggle primary navigation" aria-expanded={menuOpen} aria-controls="primary-navigation" onClick={() => setMenuOpen((open) => !open)}>{menuOpen ? 'Close menu' : 'Open menu'}</button>
       <div id="primary-navigation" className={`nav-links ${menuOpen ? 'is-open' : ''}`}>
         <NavLink to="/" onClick={() => setMenuOpen(false)}>Home</NavLink><NavLink to="/careers" onClick={() => setMenuOpen(false)}>Find jobs</NavLink>
-        {user ? <><NavLink to={hasRole('admin') ? '/admin' : hasRole('recruiter') ? '/recruiter' : '/candidate'} onClick={() => setMenuOpen(false)}>{hasRole('admin') ? 'Admin' : 'Dashboard'}</NavLink><button type="button" onClick={handleSignOut} disabled={signingOut}>{signingOut ? 'Logging out…' : 'Log out'}</button></> : <><NavLink to="/login" onClick={() => setMenuOpen(false)}>Login</NavLink><NavLink to="/signup" onClick={() => setMenuOpen(false)}>Sign Up</NavLink></>}
+        {user ? <>{dashboardPath && <NavLink to={dashboardPath} onClick={() => setMenuOpen(false)}>Dashboard</NavLink>}<button type="button" onClick={handleSignOut} disabled={signingOut}>{signingOut ? 'Logging out…' : 'Log out'}</button></> : <><NavLink to="/login" onClick={() => setMenuOpen(false)}>Login</NavLink><NavLink to="/signup" onClick={() => setMenuOpen(false)}>Sign Up</NavLink></>}
       </div>
       {signOutError && <p className="application-feedback error nav-feedback" role="alert">{signOutError}</p>}
     </nav>

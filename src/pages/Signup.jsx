@@ -30,8 +30,8 @@ function Signup() {
       })
       if (signUpError) throw signUpError
       setMessage(data.session
-        ? 'Your account has been created. A candidate profile is active now; recruiter access requires authorization by your project administrator.'
-        : 'Check your email to confirm your address. A candidate profile is created after confirmation; recruiter access requires authorization by your project administrator.')
+        ? 'Your candidate account has been created.'
+        : 'Check your email to confirm your address. Your candidate profile will be created after confirmation.')
       formElement.reset()
     } catch (requestError) {
       setError(requestError.message || 'Could not create your account.')
@@ -57,7 +57,7 @@ function Signup() {
           <input id="signup-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
           <label htmlFor="signup-password">Password</label>
           <div className="password-field"><input id="signup-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" minLength="8" placeholder="At least 8 characters" required /><button type="button" className="password-toggle" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? 'Hide' : 'Show'}</button></div>
-          <p className="demo-note">New accounts start with candidate access. Recruiter access must be requested and approved by an authorized administrator.</p>
+          <p className="demo-note">New accounts start with candidate access.</p>
           <button type="submit" className="auth-submit" disabled={busy || !supabaseConfigured}>{busy ? 'Creating account…' : 'Create account'}</button>
         </form>
         <p className="auth-switch">Already have an account? <Link to="/login">Log in</Link></p>

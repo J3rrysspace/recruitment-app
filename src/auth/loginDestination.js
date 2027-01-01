@@ -6,9 +6,8 @@ export function safeReturnPath(pathname) {
   return pathname
 }
 
-export function destinationForMemberships(memberships) {
-  if (memberships.includes('admin')) return '/admin'
-  if (memberships.includes('recruiter')) return '/recruiter'
-  if (memberships.includes('candidate')) return '/candidate'
+export function destinationForRole(role) {
+  if (role === 'recruiter') return '/recruiter'
+  if (role === 'candidate') return '/candidate'
   return null
 }

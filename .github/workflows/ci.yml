@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 10
     env:
       VITE_SUPABASE_URL: https://example.supabase.co
-      VITE_SUPABASE_ANON_KEY: dummy-key
+      VITE_SUPABASE_PUBLISHABLE_KEY: dummy-key
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

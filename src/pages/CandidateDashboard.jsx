@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useRecruitFlowData } from '../data/useRecruitFlowData'
 import { useAuth } from '../auth/useAuth'
-import ConfirmDialog from '../components/ConfirmDialog'
 
 function formatDate(date) {
   return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(date))
@@ -14,17 +13,13 @@ function CandidateDashboard() {
   useEffect(() => {
     updatePageMetadata({ title: 'Candidate Dashboard | RecruitFlow', description: 'Manage your RecruitFlow profile and job applications.', canonicalPath: '/candidate', robots: 'noindex, nofollow' })
   }, [])
-  const { jobs, applications, activeCandidateEmail, activeCandidateName, loading, error, refresh, withdrawApplication, requestRecruiterAccess } = useRecruitFlowData()
-  const { updateProfile, hasRole } = useAuth()
+  const { jobs, applications, activeCandidateEmail, activeCandidateName, loading, error, refresh } = useRecruitFlowData()
+  const { updateProfile } = useAuth()
   const [statusFilter, setStatusFilter] = useState('All applications')
   const [editingProfile, setEditingProfile] = useState(false)
   const [profileName, setProfileName] = useState(activeCandidateName)
   const [profileBusy, setProfileBusy] = useState(false)
   const [profileMessage, setProfileMessage] = useState('')
-  const [withdrawingId, setWithdrawingId] = useState(null)
-  const [withdrawalMessage, setWithdrawalMessage] = useState('')
-  const [pendingWithdrawalId, setPendingWithdrawalId] = useState(null)
-  const [recruiterRequestMessage, setRecruiterRequestMessage] = useState('')
   const candidateApplications = applications.filter((application) => application.job)
 
   const stats = ({
@@ -58,25 +53,6 @@ function CandidateDashboard() {
     } finally {
       setProfileBusy(false)
     }
-  }
-
-  async function withdraw(applicationId) {
-    setWithdrawingId(applicationId)
-    setWithdrawalMessage('')
-    const result = await withdrawApplication(applicationId)
-    setWithdrawalMessage(result.ok
-      ? 'Application withdrawn.'
-      : result.message || 'Could not withdraw this application.')
-    setWithdrawingId(null)
-    setPendingWithdrawalId(null)
-  }
-
-  async function handleRecruiterRequest() {
-    setRecruiterRequestMessage('')
-    const result = await requestRecruiterAccess()
-    setRecruiterRequestMessage(result.ok
-      ? 'Recruiter access request submitted.'
-      : result.message || 'Could not submit recruiter access request.')
   }
 
   return (
@@ -119,10 +95,6 @@ function CandidateDashboard() {
               <button type="button" className="profile-edit-button" onClick={() => { setProfileName(activeCandidateName); setEditingProfile(true); setProfileMessage('') }}>Edit profile</button>
             )}
             {profileMessage && <small className="profile-message" role="status">{profileMessage}</small>}
-            {hasRole('recruiter') ? <small className="profile-message">Recruiter access is active on this account.</small> : <>
-              <button type="button" className="profile-edit-button" onClick={handleRecruiterRequest}>Request recruiter access</button>
-              {recruiterRequestMessage && <small className="profile-message" role="status">{recruiterRequestMessage}</small>}
-            </>}
           </div>
           <div className="profile-completion">
             <div><span>Application history</span><strong>{candidateApplications.length} roles</strong></div>
@@ -149,7 +121,6 @@ function CandidateDashboard() {
             </label>
           </div>
           {error && <p className="application-feedback error" role="alert">{error} <button type="button" onClick={refresh}>Retry</button></p>}
-          {withdrawalMessage && <p className="application-feedback" role="status">{withdrawalMessage}</p>}
           {loading ? <p className="candidate-empty" role="status">Loading your applications…</p> : <div className="candidate-applications">
             {visibleApplications.map((application) => (
               <article className="candidate-application-row" key={application.id}>
@@ -160,11 +131,6 @@ function CandidateDashboard() {
                 </div>
                 <span className={`candidate-status ${application.status.toLowerCase().replaceAll(' ', '-')}`}>{application.status}</span>
                 <Link className="application-view-link" to={`/jobs/${application.jobId}`}>View job</Link>
-                {(application.status === 'Pending' || application.status === 'Shortlisted') && (
-                  <button type="button" className="application-withdraw-button" onClick={() => setPendingWithdrawalId(application.id)} disabled={withdrawingId === application.id}>
-                    {withdrawingId === application.id ? 'Withdrawing…' : 'Withdraw'}
-                  </button>
-                )}
               </article>
             ))}
             {visibleApplications.length === 0 && (
@@ -198,15 +164,6 @@ function CandidateDashboard() {
           <p className="demo-note">Jobs shown here are current open listings.</p>
         </section>
       </main>
-      <ConfirmDialog
-        open={Boolean(pendingWithdrawalId)}
-        title="Withdraw application?"
-        description="This action may affect the application history and cannot be undone under the current database workflow."
-        confirmLabel="Withdraw"
-        busy={Boolean(withdrawingId)}
-        onCancel={() => setPendingWithdrawalId(null)}
-        onConfirm={() => withdraw(pendingWithdrawalId)}
-      />
     </div>
   )
 }
