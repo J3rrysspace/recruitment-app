@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useRecruitFlowData } from '../data/useRecruitFlowData'
-import { canRecruiterTransition } from '../lib/applicationTransitions'
+import { APPLICATION_STATUSES, canRecruiterTransition } from '../lib/applicationTransitions'
 
 import { updatePageMetadata } from '../lib/pageMetadata'
 
@@ -15,7 +15,7 @@ function RecruiterDashboard() {
   const [selectedApplication, setSelectedApplication] = useState(null)
   const openJobs = jobs.filter((job) => job.status === 'Open').length
   const candidateCount = new Set(applications.map((application) => application.candidateEmail.toLowerCase())).size
-  const shortlistedCount = applications.filter((application) => application.status === 'Shortlisted').length
+  const interviewCount = applications.filter((application) => application.status === 'Interview').length
   const filteredApplications = applications.filter((application) => {
     const query = applicationSearch.trim().toLowerCase()
     const matchesSearch = !query || [application.candidateName, application.candidateEmail, application.job?.title]
@@ -44,7 +44,7 @@ function RecruiterDashboard() {
           <div className="stat-card"><span>Open jobs</span><strong>{openJobs}</strong><small>Accepting applications</small></div>
           <div className="stat-card"><span>Candidates</span><strong>{candidateCount}</strong><small>Applicants to your jobs</small></div>
           <div className="stat-card"><span>Applications</span><strong>{applications.length}</strong><small>Across your job listings</small></div>
-          <div className="stat-card" id="interviews"><span>Shortlisted</span><strong>{shortlistedCount}</strong><small>Selected candidates</small></div>
+          <div className="stat-card" id="interviews"><span>Interviews</span><strong>{interviewCount}</strong><small>In the interview stage</small></div>
         </section>
         <section className="dashboard-section" id="applications">
           <div className="section-heading">
@@ -53,7 +53,7 @@ function RecruiterDashboard() {
           </div>
           <div className="applications-filter-row">
             <label><span className="visually-hidden">Search applications</span><input type="search" placeholder="Search candidate or job" value={applicationSearch} onChange={(event) => setApplicationSearch(event.target.value)} /></label>
-            <label><span className="visually-hidden">Filter application status</span><select value={applicationStatus} onChange={(event) => setApplicationStatus(event.target.value)}><option>All statuses</option><option>Pending</option><option>Shortlisted</option><option>Rejected</option><option>Hired</option></select></label>
+            <label><span className="visually-hidden">Filter application status</span><select value={applicationStatus} onChange={(event) => setApplicationStatus(event.target.value)}><option>All statuses</option>{APPLICATION_STATUSES.map((status) => <option key={status}>{status}</option>)}</select></label>
           </div>
           {error && <p className="application-feedback error" role="alert">{error} <button type="button" onClick={refresh}>Retry</button></p>}
           {loading ? <p role="status">Loading your recruitment data…</p> : applications.length ? (
@@ -66,7 +66,7 @@ function RecruiterDashboard() {
                     <div className="application-row recruiter-application-row" key={application.id}>
                       <span className="recruiter-candidate-name">{application.candidateName}<small>{application.candidateEmail}</small></span>
                       <span>{job ? <Link to={`/jobs/${job.id}`}>{job.title}</Link> : 'Job listing unavailable'}</span>
-                      <label className="recruiter-status-label"><span className="visually-hidden">Status for {application.candidateName}</span><select value={application.status} onChange={(event) => updateApplicationStatus(application.id, event.target.value, application.status)}><option>Pending</option>{['Shortlisted', 'Rejected', 'Hired'].map((status) => <option key={status} disabled={!canRecruiterTransition(application.status, status)}>{status}</option>)}</select></label>
+                      <label className="recruiter-status-label"><span className="visually-hidden">Status for {application.candidateName}</span><select value={application.status} onChange={(event) => updateApplicationStatus(application.id, event.target.value, application.status)}>{APPLICATION_STATUSES.map((status) => <option key={status} disabled={status !== application.status && !canRecruiterTransition(application.status, status)}>{status}</option>)}</select></label>
                       <button type="button" className="application-view-button" onClick={() => setSelectedApplication(application)}>Open</button>
                     </div>
                   )

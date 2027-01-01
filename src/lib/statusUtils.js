@@ -1,27 +1,31 @@
-export const APPLICATION_STATUSES = ['Pending', 'Shortlisted', 'Rejected', 'Hired']
+export const APPLICATION_STATUSES = ['Submitted', 'Under review', 'Interview', 'Offer', 'Rejected']
+
+const STATUS_LABELS = new Map([
+  ['submitted', 'Submitted'],
+  ['under review', 'Under review'],
+  ['interview', 'Interview'],
+  ['offer', 'Offer'],
+  ['rejected', 'Rejected'],
+])
+
+const STATUS_TRANSITIONS = {
+  Submitted: ['Under review', 'Rejected'],
+  'Under review': ['Interview', 'Rejected'],
+  Interview: ['Offer', 'Rejected'],
+}
 
 export function normalizeApplicationStatus(status = '') {
   const value = status.toLowerCase().replaceAll('_', ' ').trim()
-  if (value === 'submitted' || value === 'under review') return 'Pending'
-  if (value === 'interview') return 'Shortlisted'
-  if (value === 'offer') return 'Hired'
-  if (value === 'pending') return 'Pending'
-  if (value === 'shortlisted') return 'Shortlisted'
-  if (value === 'rejected') return 'Rejected'
-  if (value === 'hired') return 'Hired'
-  if (value === 'withdrawn') return 'Withdrawn'
-  return 'Pending'
+  return STATUS_LABELS.get(value) || 'Unknown'
+}
+
+export function toDatabaseApplicationStatus(status) {
+  const label = normalizeApplicationStatus(status)
+  return label === 'Unknown' ? null : label.toLowerCase().replaceAll(' ', '_')
 }
 
 export function canRecruiterTransition(currentStatus, nextStatus) {
-  const current = normalizeApplicationStatus(currentStatus).toLowerCase()
-  const next = normalizeApplicationStatus(nextStatus).toLowerCase()
-
-  if (current === 'pending') {
-    return next === 'shortlisted' || next === 'rejected'
-  }
-  if (current === 'shortlisted') {
-    return next === 'rejected' || next === 'hired'
-  }
-  return false
+  const current = normalizeApplicationStatus(currentStatus)
+  const next = normalizeApplicationStatus(nextStatus)
+  return STATUS_TRANSITIONS[current]?.includes(next) || false
 }

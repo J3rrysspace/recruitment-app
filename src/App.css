@@ -989,10 +989,6 @@ h1 {
 .profile-message { display: block; margin-top: 7px; color: #8ce8d1; }
 .application-withdraw-button { margin-left: auto; padding: 7px 9px; border: 1px solid rgba(255,155,155,.2); background: rgba(220,70,70,.08); color: #ffb0b0; }
 .application-withdraw-button:disabled { cursor: wait; opacity: .65; }
-.candidate-status.pending { background: rgba(124,92,255,.14); color: #b3a5ff; }
-.candidate-status.shortlisted { background: rgba(0,190,150,.12); color: #5ee0c0; }
-.candidate-status.rejected { background: rgba(255,255,255,.08); color: #9ba4b5; }
-.candidate-status.hired { background: rgba(255,180,70,.12); color: #ffc66d; }
 .applications-filter-row { display: flex; gap: 10px; padding: 0 24px 18px; }
 .applications-filter-row input,
 .applications-filter-row select { min-height: 38px; border: 1px solid rgba(255,255,255,.12); border-radius: 8px; background: #0b0f19; color: #d6d9e3; font: inherit; font-size: 12px; }

@@ -1,3 +1,7 @@
 [build]
-  command = "npm run build"
+  command = "npm run lint && npm test && npm run build"
   publish = "dist"
+
+[context.deploy-preview.environment]
+  VITE_SUPABASE_URL = "https://yuzvfkgwbrtklfdbyvlw.supabase.co"
+  VITE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Kycb_O9DVX_8zpYg9YuU2w_CrtTFr6W"

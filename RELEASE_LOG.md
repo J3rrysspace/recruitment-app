@@ -88,3 +88,17 @@
 **Stage 5 status:** NO-GO. The 07:00 WAT change cutoff and 07:30 WAT report deadline had already passed when this readiness attempt began. Do not release from this state.
 
 **Next:** Stop release work. Before resuming, obtain the exact staging migration SQL and verify production/staging settings; then get explicit approval before any production database/auth/environment changes, merging to `main`, or production deployment.
+
+## Follow-up — migration and application statuses
+
+**Status:** Local changes implemented and validated; no database was accessed.
+
+**Evidence**
+- Added `20270101070833_harden_application_insert_and_job_delete.sql` with the exact requested policy check and `REVOKE DELETE`. It was not applied.
+- Moved `202611290002_completion.sql` to `supabase/proposals`; it was not applied. `202612210001` and `202612210002` remain proposals and were not run.
+- Updated app status labels, candidate/recruiter filters, transitions, and database serialization to the existing `submitted`, `under_review`, `interview`, `offer`, and `rejected` values. The only active-source `pending` string is a negative test verifying that legacy `pending` is rejected; pending references in proposal SQL are inactive.
+- Audited app data calls against the baseline migration: active app code uses Auth and `profiles`, `jobs`, and `applications`; no admin route, admin import, unsupported role table, or admin RPC remains. `/admin` falls through to `NotFound`.
+- Updated `netlify.toml` to run lint, tests, and build. Added Deploy Preview-only staging Supabase URL and publishable key; no production context was changed. Netlify environment API writes returned 403, so the values are configured in repo context instead.
+- `npm.cmd run lint`, `npm.cmd test` (4 files / 11 tests), and `npm.cmd run build` passed at 08:38 WAT.
+
+**Next:** Commit these changes, push the feature branch, open a PR, inspect CI, then create and test its Deploy Preview. Production remains untouched.

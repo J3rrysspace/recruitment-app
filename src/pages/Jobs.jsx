@@ -19,7 +19,7 @@ function Jobs() {
   const [editingJobId, setEditingJobId] = useState(null)
   const [form, setForm] = useState(emptyForm)
   const [formError, setFormError] = useState('')
-  const [pendingDeleteJob, setPendingDeleteJob] = useState(null)
+  const [jobToClose, setJobToClose] = useState(null)
 
   const counts = useMemo(() => ({
     total: jobs.length,
@@ -76,7 +76,7 @@ function Jobs() {
     setBusy(true)
     await updateJob(job.id, { status: 'Closed' })
     setBusy(false)
-    setPendingDeleteJob(null)
+    setJobToClose(null)
   }
 
   return (
@@ -136,7 +136,7 @@ function Jobs() {
                     <td data-label="Employment type">{job.type}</td>
                     <td data-label="Applicants">{applications.filter((application) => application.jobId === job.id).length}</td>
                     <td data-label="Status"><span className={`job-status ${job.status.toLowerCase()}`}>{job.status}</span></td>
-                    <td data-label="Actions" className="jobs-actions"><button type="button" onClick={() => openEditJobForm(job)}>Edit</button>{job.status !== 'Draft' && <button type="button" onClick={() => job.status === 'Open' ? setPendingDeleteJob(job) : changeJobStatus(job)} disabled={busy}>{job.status === 'Open' ? 'Close' : 'Reopen'}</button>}</td>
+                    <td data-label="Actions" className="jobs-actions"><button type="button" onClick={() => openEditJobForm(job)}>Edit</button>{job.status !== 'Draft' && <button type="button" onClick={() => job.status === 'Open' ? setJobToClose(job) : changeJobStatus(job)} disabled={busy}>{job.status === 'Open' ? 'Close' : 'Reopen'}</button>}</td>
                   </tr>
                 ))}
                 {!loading && filteredJobs.length === 0 && <tr><td className="jobs-empty" colSpan="7">No jobs match your search. Try changing your search or status filter.</td></tr>}
@@ -165,13 +165,13 @@ function Jobs() {
         </div>
       )}
       <ConfirmDialog
-        open={Boolean(pendingDeleteJob)}
+        open={Boolean(jobToClose)}
         title="Close job?"
-        description={pendingDeleteJob ? `Close "${pendingDeleteJob.title}" while preserving its applications and historical records.` : ''}
+        description={jobToClose ? `Close "${jobToClose.title}" while preserving its applications and historical records.` : ''}
         confirmLabel="Close"
         busy={busy}
-        onCancel={() => setPendingDeleteJob(null)}
-        onConfirm={() => removeJob(pendingDeleteJob)}
+        onCancel={() => setJobToClose(null)}
+        onConfirm={() => removeJob(jobToClose)}
       />
     </div>
   )

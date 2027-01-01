@@ -2,7 +2,7 @@
 import { RecruitFlowDataContext } from './RecruitFlowDataContext'
 import { useAuth } from '../auth/useAuth'
 import { supabase, supabaseConfigured } from '../lib/supabaseClient'
-import { normalizeApplicationStatus } from '../lib/statusUtils'
+import { normalizeApplicationStatus, toDatabaseApplicationStatus } from '../lib/statusUtils'
 import { canRecruiterTransition } from '../lib/applicationTransitions'
 
 const titleCase = (value = '') => value.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
@@ -138,11 +138,13 @@ export function RecruitFlowDataProvider({ children }) {
 
   const updateApplicationStatus = useCallback(async (applicationId, status, currentStatus) => {
     if (!canRecruiter) return { ok: false, message: 'Recruiter access is required to review applications.' }
+    const databaseStatus = toDatabaseApplicationStatus(status)
+    if (!databaseStatus) return { ok: false, message: 'Choose a supported application status.' }
     if (currentStatus && !canRecruiterTransition(currentStatus, status)) {
       return { ok: false, message: 'This application status transition is not allowed.' }
     }
     return runMutation(
-      supabase.from('applications').update({ status: status.toLowerCase() }).eq('id', applicationId),
+      supabase.from('applications').update({ status: databaseStatus }).eq('id', applicationId),
       refreshApplications,
     )
   }, [canRecruiter, refreshApplications, runMutation])
