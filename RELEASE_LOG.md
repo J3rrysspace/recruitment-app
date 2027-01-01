@@ -67,3 +67,24 @@
 - No migration was applied and no database query was executed by this session.
 
 **Next:** User runs the SQL against the intended Supabase project and pastes the results. Step 6 depends on that inventory; do not draft/apply a baseline migration until it is available.
+
+## Release readiness attempt — 2027-01-01
+
+**Stage 1 status:** Done.
+
+**Evidence**
+- Refreshed `origin/main`; it remains `eeaba11`. It is already the second parent of merge commit `1c74e08`, with no conflicts.
+- Committed the existing first-release work as `64e2623` (`feat: prepare RecruitFlow first release`). No push or merge to `main` was performed.
+- `npm.cmd run lint`, `npm.cmd test` (4 files / 12 tests), and `npm.cmd run build` passed at 08:16 WAT. An earlier `npm.cmd audit --audit-level=high` returned zero vulnerabilities.
+- Worktree was clean immediately after the commit.
+
+**Stages 2–4 status:** Not release-ready / untested.
+- The repository does not contain `harden_application_insert_and_job_delete`; current `202611290002_completion.sql` normalizes new applications to `pending`, not `submitted`.
+- `netlify.toml` still runs only `npm run build`. `public/_redirects` has explicit SPA routes, including a stale `/admin` route.
+- Production/preview environment variables and Supabase Auth redirect allow-list were not inspected or changed. The app constructs password-reset redirect URLs from the current origin plus `/reset-password`.
+- No Deploy Preview was created or tested; no test users or applications were created. Cross-account permissions, draft/closed application rejection, auth emails/reset, and mobile behavior remain untested.
+- No production database/auth changes, backup, migration, production environment change, push, merge to `main`, or deployment occurred.
+
+**Stage 5 status:** NO-GO. The 07:00 WAT change cutoff and 07:30 WAT report deadline had already passed when this readiness attempt began. Do not release from this state.
+
+**Next:** Stop release work. Before resuming, obtain the exact staging migration SQL and verify production/staging settings; then get explicit approval before any production database/auth/environment changes, merging to `main`, or production deployment.
