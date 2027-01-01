@@ -140,4 +140,20 @@
 - The feature PR remains open at `662c76a`; its GitHub `verify` check passed and `Supabase Preview` was skipped. Netlify still lists no Deploy Preview for PR #2.
 - No merge, database migration, auth change, or production environment-variable change occurred.
 
-**Next:** Generate and verify the PR Deploy Preview uses staging, then run acceptance tests there. Do not merge or apply database changes without the required approval.
+**Next:** The PR Deploy Preview is now ready; see the partial acceptance entry below.
+
+## Deploy Preview and partial acceptance — 2027-01-01
+
+**Status:** Preview ready and staging target verified; public/read-only checks passed; authenticated acceptance is blocked on staging test accounts.
+
+**Evidence**
+- Netlify Deploy Preview for PR #2 is ready at `https://deploy-preview-2--silver-llama-a7f816.netlify.app/`, built from feature branch commit `f604da8`.
+- Inspected the emitted app bundle without displaying keys: it contains the staging Supabase project URL and not the production project URL.
+- Preview landing page and public careers page loaded. Careers currently shows zero open roles.
+- As a logged-out visitor, `/candidate` redirected to `/login`; `/admin` rendered the not-found page. The password-reset form loaded.
+- At a 390x844 viewport, careers and signup pages had no horizontal overflow.
+- Signup UI only creates candidate accounts. No accounts or application/job records have been created. Auth email delivery, registration/login completion, recruiter flows, job management, applications/status transitions, cross-account isolation, draft/closed-job rejection, and authenticated mobile layouts remain untested.
+- GitHub `verify` passed for `f604da8`; Netlify reports the Deploy Preview ready.
+- Netlify also published `main` commit `eeaba11` to production after the user's explicit approval to link the repository with production risk. No database migration, merge, auth change, or production environment-variable change occurred.
+
+**Next:** Obtain staging-only test accounts/inbox access (including two recruiter accounts; public signup cannot create them), then run the remaining acceptance cases on the preview. Do not use production accounts or data.
