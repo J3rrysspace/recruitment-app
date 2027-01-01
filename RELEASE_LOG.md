@@ -102,3 +102,16 @@
 - `npm.cmd run lint`, `npm.cmd test` (4 files / 11 tests), and `npm.cmd run build` passed at 08:38 WAT.
 
 **Next:** Commit these changes, push the feature branch, open a PR, inspect CI, then create and test its Deploy Preview. Production remains untouched.
+
+## Follow-up — feature branch publication
+
+**Status:** Commit and push done; PR/CI/preview awaiting GitHub browser authentication.
+
+**Evidence**
+- Changes are committed as `19076a8` (`fix: align release with existing application schema`) and pushed to `reconcile-github-history`.
+- The Git remote reported the repository moved to `J3rrysspace/recruitment-app`; the pushed branch ref was verified at the new commit.
+- Netlify environment-variable API writes for the Deploy Preview context returned 403. The Deploy Preview staging URL and publishable key are instead declared in `netlify.toml`; production context was not changed.
+- The GitHub compare page is available at `https://github.com/J3rrysspace/recruitment-app/compare/main...reconcile-github-history`, but its page requires GitHub sign-in. No PR was opened, so no GitHub CI run or Netlify Deploy Preview exists yet.
+- No production Supabase, Auth, Netlify production variables, production deployment, or merge to `main` was performed.
+
+**Next:** Sign in to GitHub in the browser and continue opening the PR, then verify CI and the staging Deploy Preview.
