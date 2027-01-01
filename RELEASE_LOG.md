@@ -128,4 +128,16 @@
 - No acceptance tests were run. Staging environment configuration is not verified in a built preview.
 - No production database/auth/environment changes, merge to `main`, or production deployment occurred.
 
-**Next:** Get explicit approval before linking the GitHub repository because Netlify auto publishing is on and production impact is possible. Then verify the PR Deploy Preview uses staging before running acceptance tests.
+**Next:** The user approved linking with production risk; see the Netlify repository connection entry below.
+
+## Netlify repository connection — 2027-01-01
+
+**Status:** Repository linked after the user's explicit approval; production `main` deploy completed; PR preview still missing.
+
+**Evidence**
+- Linked the existing Netlify project to `J3rrysspace/recruitment-app`. Netlify confirms `main` is the production branch, branch deploys are limited to production, and Deploy Previews are enabled for pull requests.
+- As warned in the approval request, linking triggered a production deploy from `main` at `eeaba11` (deploy `6b3762ac0086c32e917e411a`); Netlify reports it ready. The production domain now serves that `main` deploy.
+- The feature PR remains open at `662c76a`; its GitHub `verify` check passed and `Supabase Preview` was skipped. Netlify still lists no Deploy Preview for PR #2.
+- No merge, database migration, auth change, or production environment-variable change occurred.
+
+**Next:** Generate and verify the PR Deploy Preview uses staging, then run acceptance tests there. Do not merge or apply database changes without the required approval.
