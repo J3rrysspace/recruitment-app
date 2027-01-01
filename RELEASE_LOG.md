@@ -114,4 +114,17 @@
 - The GitHub compare page is available at `https://github.com/J3rrysspace/recruitment-app/compare/main...reconcile-github-history`, but its page requires GitHub sign-in. No PR was opened, so no GitHub CI run or Netlify Deploy Preview exists yet.
 - No production Supabase, Auth, Netlify production variables, production deployment, or merge to `main` was performed.
 
-**Next:** Sign in to GitHub in the browser and continue opening the PR, then verify CI and the staging Deploy Preview.
+**Next:** Opened PR #2 and checked CI; see the pull request and preview check below.
+
+## Pull request and preview check — 2027-01-01
+
+**Status:** PR open and GitHub CI passed; Deploy Preview not created.
+
+**Evidence**
+- Opened [PR #2](https://github.com/J3rrysspace/recruitment-app/pull/2) from `reconcile-github-history` to `main` at head commit `881bb65`.
+- GitHub `verify` check completed successfully. The `Supabase Preview` check was skipped.
+- Queried the linked Netlify project deployments. It returned only the existing ready production deploy from 2026-10-12; there is no Deploy Preview or branch deploy for this PR and no preview URL to test.
+- No acceptance tests were run. Staging environment configuration is not verified in a built preview.
+- No production database/auth/environment changes, merge to `main`, or production deployment occurred.
+
+**Next:** Restore or enable Netlify's GitHub Deploy Preview integration for this PR and verify the generated preview uses staging before running acceptance tests. Do not trigger a generic site deploy; its production impact is unknown.
