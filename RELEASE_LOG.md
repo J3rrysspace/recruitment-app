@@ -157,3 +157,33 @@
 - Netlify also published `main` commit `eeaba11` to production after the user's explicit approval to link the repository with production risk. No database migration, merge, auth change, or production environment-variable change occurred.
 
 **Next:** Check the pending test inbox and spam folder, and wait for or resolve the staging email rate limit before any further signup attempts. Then prepare the remaining staging accounts; public signup creates candidates only, and recruiter fixtures must be promoted through the staging admin process. Do not use production accounts or data.
+
+## Release readiness recheck — 2027-01-01
+
+**Decision:** NO-GO for release; continue to hold production.
+
+**Decisions**
+- Keep the requested core-only scope and the five supported application statuses. Unsupported `pending` is not restored.
+- Keep `202611290002_completion.sql` under `supabase/proposals`; do not apply it or any other migration.
+- Do not create additional staging accounts while the existing account is unconfirmed and the staging email limit is unresolved. Do not alter Auth settings or use production accounts/data.
+- Do not merge to `main`, run production database operations, or deploy production without the user's explicit `GO`.
+
+**Verified**
+- The worktree was clean before this log update; branch `reconcile-github-history` was at `cfe8477`, tracking its remote. PR #2 remains open.
+- `supabase/migrations/20270101070833_harden_application_insert_and_job_delete.sql` exists with the requested `submitted` insert check and authenticated job-delete revoke. It has not been applied by this session.
+- `netlify.toml` runs `npm run lint && npm test && npm run build`.
+- Local validation passed: lint; Vitest (4 files, 11 tests); production build.
+- The PR's GitHub `verify` check passed. Netlify reports the PR Deploy Preview ready at `https://deploy-preview-2--silver-llama-a7f816.netlify.app/`, built from `cfe8477` before this log-only update.
+- Preview landing, careers, signup, login, and password recovery pages loaded. Careers reports zero open roles. A logged-out visit to `/candidate` redirected to login.
+
+**Test count explanation**
+- The earlier 15-to-12 change came from dropping three tests covering multi-role membership behavior when the app was narrowed to candidate/recruiter profile roles. They were replaced by two tests that verify only the profile role grants access; this was a scope removal, not a skipped or weakened test.
+- The current total is 11 because the subsequent schema-alignment change also removed one obsolete `withdrawn`-status normalization test. The active suite passes.
+
+**Not verified / blockers**
+- Authenticated signup confirmation, login, and password reset could not be completed because the staging test signup remains pending email confirmation and the earlier signup attempts hit the staging email rate limit; no inbox access or confirmation was available.
+- Recruiter job create/edit/close/reopen, application submission, and application status updates were not tested. No job or application fixture was created.
+- The GitHub `Supabase Preview` check is skipped; no staging database operation was run.
+- No production database, production Auth/environment settings, `main` merge, or production deployment was touched in this recheck.
+
+**Next:** Resolve staging test-account confirmation/rate limits and provision a staging recruiter fixture through the approved staging process; then repeat authenticated acceptance before considering GO.
