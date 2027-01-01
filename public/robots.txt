@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /candidate
+Disallow: /recruiter
+Disallow: /jobs$
+Allow: /jobs/
+Disallow: /login
+Disallow: /signup
+Disallow: /forgot-password
+Disallow: /reset-password
+
+Sitemap: https://silver-llama-a7f816.netlify.app/sitemap.xml

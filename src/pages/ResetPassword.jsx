@@ -1,8 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 
+import { updatePageMetadata } from '../lib/pageMetadata'
+
 function ResetPassword() {
+  useEffect(() => {
+    updatePageMetadata({ title: 'Set a new password | RecruitFlow', description: 'Set a new password for your RecruitFlow account.', canonicalPath: '/reset-password', robots: 'noindex, nofollow' })
+  }, [])
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -15,7 +20,8 @@ function ResetPassword() {
     setBusy(true)
     setError('')
     setMessage('')
-    const form = new FormData(event.currentTarget)
+    const formElement = event.currentTarget
+    const form = new FormData(formElement)
     const password = form.get('password')
     const confirmation = form.get('confirmation')
     if (password !== confirmation) {
@@ -27,7 +33,7 @@ function ResetPassword() {
       const { error: updateError } = await updatePassword(password)
       if (updateError) throw updateError
       setMessage('Your password has been updated.')
-      event.currentTarget.reset()
+      formElement.reset()
       window.setTimeout(() => navigate('/login', { replace: true }), 1200)
     } catch (requestError) {
       setError(requestError.message || 'Could not update your password. The reset link may have expired.')

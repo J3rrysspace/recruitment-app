@@ -1,24 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { canRecruiterTransition, normalizeApplicationStatus } from './applicationTransitions'
+import { canRecruiterTransition } from './applicationTransitions'
 
 describe('applicationTransitions', () => {
-  it('allows normal pending recruiter transitions', () => {
-    expect(canRecruiterTransition('Pending', 'Shortlisted')).toBe(true)
-    expect(canRecruiterTransition('Pending', 'Rejected')).toBe(true)
+  it('allows submitted applications to enter review or be rejected', () => {
+    expect(canRecruiterTransition('Submitted', 'Under review')).toBe(true)
+    expect(canRecruiterTransition('Submitted', 'Rejected')).toBe(true)
   })
 
-  it('allows shortlisted recruiters to reject or hire', () => {
-    expect(canRecruiterTransition('Shortlisted', 'Rejected')).toBe(true)
-    expect(canRecruiterTransition('Shortlisted', 'Hired')).toBe(true)
+  it('allows review to advance to interview and interview to reach an offer', () => {
+    expect(canRecruiterTransition('Under review', 'Interview')).toBe(true)
+    expect(canRecruiterTransition('Interview', 'Offer')).toBe(true)
+    expect(canRecruiterTransition('Under review', 'Rejected')).toBe(true)
+    expect(canRecruiterTransition('Interview', 'Rejected')).toBe(true)
   })
 
   it('blocks terminal and backwards transitions', () => {
-    expect(canRecruiterTransition('Rejected', 'Pending')).toBe(false)
-    expect(canRecruiterTransition('Hired', 'Rejected')).toBe(false)
-    expect(canRecruiterTransition('Pending', 'Hired')).toBe(false)
-  })
-
-  it('preserves withdrawn normalization for future migration compatibility', () => {
-    expect(normalizeApplicationStatus('withdrawn')).toBe('Withdrawn')
+    expect(canRecruiterTransition('Rejected', 'Submitted')).toBe(false)
+    expect(canRecruiterTransition('Offer', 'Rejected')).toBe(false)
+    expect(canRecruiterTransition('Submitted', 'Offer')).toBe(false)
   })
 })

@@ -1,9 +1,14 @@
-﻿import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { supabaseConfigured } from '../lib/supabaseClient'
 
+import { updatePageMetadata } from '../lib/pageMetadata'
+
 function Signup() {
+  useEffect(() => {
+    updatePageMetadata({ title: 'Create an account | RecruitFlow', description: 'Create a candidate account to explore and apply for jobs on RecruitFlow.', canonicalPath: '/signup', robots: 'noindex, follow' })
+  }, [])
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -22,12 +27,11 @@ function Signup() {
         email: form.get('email').trim(),
         password: form.get('password'),
         fullName: form.get('name').trim(),
-        requestedRole: form.get('accountType').toLowerCase(),
       })
       if (signUpError) throw signUpError
       setMessage(data.session
-        ? 'Your account has been created. A candidate profile is active now; recruiter access requires authorization by your project administrator.'
-        : 'Check your email to confirm your address. A candidate profile is created after confirmation; recruiter access requires authorization by your project administrator.')
+        ? 'Your candidate account has been created.'
+        : 'Check your email to confirm your address. Your candidate profile will be created after confirmation.')
       formElement.reset()
     } catch (requestError) {
       setError(requestError.message || 'Could not create your account.')
@@ -53,9 +57,7 @@ function Signup() {
           <input id="signup-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required />
           <label htmlFor="signup-password">Password</label>
           <div className="password-field"><input id="signup-password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" minLength="8" placeholder="At least 8 characters" required /><button type="button" className="password-toggle" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? 'Hide' : 'Show'}</button></div>
-          <label htmlFor="account-type">Account type</label>
-          <select id="account-type" name="accountType" defaultValue="Candidate" required><option value="Candidate">Candidate</option><option value="Recruiter">Recruiter</option></select>
-          <p className="demo-note">New accounts start with candidate access. Recruiter access must be assigned by an authorized project administrator.</p>
+          <p className="demo-note">New accounts start with candidate access.</p>
           <button type="submit" className="auth-submit" disabled={busy || !supabaseConfigured}>{busy ? 'Creating account…' : 'Create account'}</button>
         </form>
         <p className="auth-switch">Already have an account? <Link to="/login">Log in</Link></p>

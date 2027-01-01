@@ -1,8 +1,18 @@
-﻿import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useRecruitFlowData } from '../data/useRecruitFlowData'
 
+import { updatePageMetadata } from '../lib/pageMetadata'
+
 function Careers() {
+  useEffect(() => {
+    updatePageMetadata({
+      title: 'Explore Jobs | RecruitFlow',
+      description: 'Browse current job openings and find a role that fits your next step.',
+      canonicalPath: '/careers',
+    })
+  }, [])
+
   const { jobs, loading, error, refresh } = useRecruitFlowData()
   const [search, setSearch] = useState('')
   const visibleJobs = jobs.filter((job) => [job.title, job.department, job.location, job.type].some((value) => value.toLowerCase().includes(search.trim().toLowerCase())))

@@ -1,21 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { APPLICATION_STATUSES, normalizeApplicationStatus } from './statusUtils'
+import { APPLICATION_STATUSES, normalizeApplicationStatus, toDatabaseApplicationStatus } from './statusUtils'
 
 describe('normalizeApplicationStatus', () => {
-  it('maps legacy statuses to the current workflow', () => {
-    expect(normalizeApplicationStatus('submitted')).toBe('Pending')
-    expect(normalizeApplicationStatus('under_review')).toBe('Pending')
-    expect(normalizeApplicationStatus('interview')).toBe('Shortlisted')
-    expect(normalizeApplicationStatus('offer')).toBe('Hired')
+  it('preserves the database application statuses for display', () => {
+    expect(normalizeApplicationStatus('submitted')).toBe('Submitted')
+    expect(normalizeApplicationStatus('under_review')).toBe('Under review')
+    expect(normalizeApplicationStatus('interview')).toBe('Interview')
+    expect(normalizeApplicationStatus('offer')).toBe('Offer')
+    expect(normalizeApplicationStatus('rejected')).toBe('Rejected')
   })
 
-  it('preserves current workflow statuses', () => {
-    for (const status of APPLICATION_STATUSES) {
-      expect(normalizeApplicationStatus(status)).toBe(status)
-    }
+  it('uses only statuses supported by the database', () => {
+    expect(APPLICATION_STATUSES).toEqual(['Submitted', 'Under review', 'Interview', 'Offer', 'Rejected'])
+    expect(toDatabaseApplicationStatus('Under review')).toBe('under_review')
+    expect(toDatabaseApplicationStatus('Unknown')).toBeNull()
   })
 
-  it('fails safely to pending for unknown values', () => {
-    expect(normalizeApplicationStatus('unknown')).toBe('Pending')
+  it('does not disguise unsupported values as a valid status', () => {
+    expect(normalizeApplicationStatus('pending')).toBe('Unknown')
+    expect(normalizeApplicationStatus('unknown')).toBe('Unknown')
   })
 })

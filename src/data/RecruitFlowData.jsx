@@ -2,7 +2,7 @@
 import { RecruitFlowDataContext } from './RecruitFlowDataContext'
 import { useAuth } from '../auth/useAuth'
 import { supabase, supabaseConfigured } from '../lib/supabaseClient'
-import { normalizeApplicationStatus } from '../lib/statusUtils'
+import { normalizeApplicationStatus, toDatabaseApplicationStatus } from '../lib/statusUtils'
 import { canRecruiterTransition } from '../lib/applicationTransitions'
 
 const titleCase = (value = '') => value.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
@@ -20,8 +20,8 @@ const toApplication = (row) => ({
 
 export function RecruitFlowDataProvider({ children }) {
   const { user, profile, hasRole, authLoading } = useAuth()
-  const canRecruiter = hasRole('recruiter') || hasRole('admin')
-  const canCandidate = hasRole('candidate') || hasRole('admin')
+  const canRecruiter = hasRole('recruiter')
+  const canCandidate = hasRole('candidate')
   const [jobs, setJobs] = useState([])
   const [applications, setApplications] = useState([])
   const [loading, setLoading] = useState(true)
@@ -50,6 +50,13 @@ export function RecruitFlowDataProvider({ children }) {
 
   const refresh = useCallback(async () => {
     if (authLoading) return
+    if (!supabaseConfigured) {
+      setJobs([])
+      setApplications([])
+      setError('RecruitFlow data is unavailable because Supabase is not configured.')
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setError('')
     try {
@@ -74,7 +81,13 @@ export function RecruitFlowDataProvider({ children }) {
     try {
       const { data, error: requestError } = await request
       if (requestError) throw requestError
-      await success?.(data)
+      try {
+        await success?.(data)
+      } catch (refreshError) {
+        const message = `The change was saved, but current data could not be refreshed. ${refreshError.message || ''}`.trim()
+        setError(message)
+        return { ok: true, data, warning: message }
+      }
       return { ok: true, data }
     } catch (requestError) {
       const message = requestError.code === '23505'
@@ -110,10 +123,10 @@ export function RecruitFlowDataProvider({ children }) {
     return runMutation(supabase.from('jobs').update(updates).eq('id', jobId), async () => { await refreshJobs(); await refreshApplications() })
   }, [canRecruiter, refreshApplications, refreshJobs, runMutation])
 
-  const deleteJob = useCallback(async (jobId) => {
-    if (!canRecruiter) return { ok: false, message: 'Recruiter access is required to delete jobs.' }
+  const closeJob = useCallback(async (jobId) => {
+    if (!canRecruiter) return { ok: false, message: 'Recruiter access is required to close jobs.' }
     return runMutation(
-      supabase.from('jobs').delete().eq('id', jobId),
+      supabase.from('jobs').update({ status: 'closed' }).eq('id', jobId),
       async () => { await refreshJobs(); await refreshApplications() },
     )
   }, [canRecruiter, refreshApplications, refreshJobs, runMutation])
@@ -125,24 +138,24 @@ export function RecruitFlowDataProvider({ children }) {
 
   const updateApplicationStatus = useCallback(async (applicationId, status, currentStatus) => {
     if (!canRecruiter) return { ok: false, message: 'Recruiter access is required to review applications.' }
+    const databaseStatus = toDatabaseApplicationStatus(status)
+    if (!databaseStatus) return { ok: false, message: 'Choose a supported application status.' }
     if (currentStatus && !canRecruiterTransition(currentStatus, status)) {
       return { ok: false, message: 'This application status transition is not allowed.' }
     }
-    return runMutation(supabase.from('applications').update({ status: status.toLowerCase() }).eq('id', applicationId), refreshApplications)
+    return runMutation(
+      supabase.from('applications').update({ status: databaseStatus }).eq('id', applicationId),
+      refreshApplications,
+    )
   }, [canRecruiter, refreshApplications, runMutation])
-
-  const withdrawApplication = useCallback(async (applicationId) => {
-    if (!canCandidate || !user) return { ok: false, message: 'Sign in with a candidate account to withdraw an application.' }
-    return runMutation(supabase.from('applications').delete().eq('id', applicationId), refreshApplications)
-  }, [canCandidate, refreshApplications, runMutation, user])
 
   const value = useMemo(() => ({
     jobs, applications, loading, error, refresh, refreshJobs, refreshApplications,
-    addJob, updateJob, deleteJob, addApplication, updateApplicationStatus, withdrawApplication,
+    addJob, updateJob, closeJob, addApplication, updateApplicationStatus,
     activeCandidateEmail: profile?.email || '',
     activeCandidateName: profile?.full_name || 'Candidate',
     profile,
-  }), [jobs, applications, loading, error, refresh, refreshJobs, refreshApplications, addJob, updateJob, deleteJob, addApplication, updateApplicationStatus, withdrawApplication, profile])
+  }), [jobs, applications, loading, error, refresh, refreshJobs, refreshApplications, addJob, updateJob, closeJob, addApplication, updateApplicationStatus, profile])
 
   return <RecruitFlowDataContext.Provider value={value}>{children}</RecruitFlowDataContext.Provider>
 }

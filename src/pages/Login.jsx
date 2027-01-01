@@ -1,10 +1,16 @@
-﻿import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { supabase, supabaseConfigured } from '../lib/supabaseClient'
-import { normalizeMemberships } from '../auth/roleUtils'
+
+import { updatePageMetadata } from '../lib/pageMetadata'
+
+import { destinationForRole, safeReturnPath } from '../auth/loginDestination'
 
 function Login() {
+  useEffect(() => {
+    updatePageMetadata({ title: 'Log in | RecruitFlow', description: 'Log in to your RecruitFlow account.', canonicalPath: '/login', robots: 'noindex, follow' })
+  }, [])
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -20,24 +26,22 @@ function Login() {
       const form = new FormData(event.currentTarget)
       const { error: signInError } = await signIn({ email: form.get('email').trim(), password: form.get('password') })
       if (signInError) throw signInError
-      const { data: sessionData } = await supabase.auth.getSession()
-      let destination = location.state?.from?.pathname || '/'
-      if (!location.state?.from && sessionData.session?.user?.id) {
-        const { data: profile } = await supabase
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession()
+      if (sessionError) throw sessionError
+      const requestedPath = safeReturnPath(location.state?.from?.pathname)
+      let destination = requestedPath
+      if (!destination && sessionData.session?.user?.id) {
+        const { data: profile, error: profileError } = await supabase
           .from('profiles')
           .select('role')
           .eq('id', sessionData.session.user.id)
           .maybeSingle()
-        const { data: roleRows } = await supabase
-          .from('user_roles')
-          .select('role')
-          .eq('user_id', sessionData.session.user.id)
-        const memberships = normalizeMemberships(roleRows, profile?.role)
-        if (memberships.includes('admin')) destination = '/admin'
-        else if (memberships.includes('recruiter')) destination = '/recruiter'
-        else destination = '/candidate'
+        if (profileError) throw profileError
+        if (!profile) throw new Error('Your profile could not be found. Contact an administrator.')
+        destination = destinationForRole(profile.role)
+        if (!destination) throw new Error('This account does not have candidate or recruiter access.')
       }
-      navigate(destination, { replace: true })
+      navigate(destination || '/', { replace: true })
     } catch (requestError) {
       setError(requestError.message || 'Could not sign in.')
     } finally {

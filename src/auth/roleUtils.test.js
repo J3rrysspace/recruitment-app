@@ -1,26 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { hasMembership, membershipsForLegacyRole, normalizeMemberships } from './roleUtils'
+import { hasRole } from './roleUtils'
 
 describe('roleUtils', () => {
-  it('uses admin, recruiter, candidate precedence for legacy compatibility', () => {
-    expect(membershipsForLegacyRole('admin')).toEqual(['candidate', 'recruiter', 'admin'])
-    expect(membershipsForLegacyRole('recruiter')).toEqual(['candidate', 'recruiter'])
-    expect(membershipsForLegacyRole('candidate')).toEqual(['candidate'])
+  it('allows only the account profile role', () => {
+    expect(hasRole('candidate', 'candidate')).toBe(true)
+    expect(hasRole('candidate', 'recruiter')).toBe(false)
+    expect(hasRole('recruiter', 'recruiter')).toBe(true)
+    expect(hasRole('recruiter', 'candidate')).toBe(false)
   })
 
-  it('ensures an admin retains candidate and recruiter capabilities', () => {
-    const memberships = normalizeMemberships([{ role: 'admin' }], 'candidate')
-    expect(hasMembership(memberships, 'admin')).toBe(true)
-    expect(hasMembership(memberships, 'recruiter')).toBe(true)
-    expect(hasMembership(memberships, 'candidate')).toBe(true)
-  })
-
-  it('does not invent memberships without a legacy role or membership row', () => {
-    expect(normalizeMemberships([], null)).toEqual([])
-  })
-
-  it('does not let a stale legacy role override authoritative membership rows', () => {
-    expect(normalizeMemberships([{ role: 'candidate' }], 'recruiter')).toEqual(['candidate'])
+  it('does not grant app access to unsupported account roles', () => {
+    expect(hasRole('admin', 'candidate')).toBe(false)
+    expect(hasRole('admin', 'recruiter')).toBe(false)
+    expect(hasRole('unknown', 'candidate')).toBe(false)
   })
 })
 

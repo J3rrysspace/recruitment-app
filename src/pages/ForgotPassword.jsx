@@ -1,9 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth'
 import { supabaseConfigured } from '../lib/supabaseClient'
 
+import { updatePageMetadata } from '../lib/pageMetadata'
+
 function ForgotPassword() {
+  useEffect(() => {
+    updatePageMetadata({ title: 'Password recovery | RecruitFlow', description: 'Request a secure password reset link for your RecruitFlow account.', canonicalPath: '/forgot-password', robots: 'noindex, follow' })
+  }, [])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -24,7 +29,8 @@ function ForgotPassword() {
           setBusy(true)
           setError('')
           setMessage('')
-          const form = new FormData(event.currentTarget)
+          const formElement = event.currentTarget
+          const form = new FormData(formElement)
           try {
             const { error: requestError } = await resetPassword({
               email: form.get('email').trim(),
@@ -32,7 +38,7 @@ function ForgotPassword() {
             })
             if (requestError) throw requestError
             setMessage('If an account exists for that email, a password reset link has been sent.')
-            event.currentTarget.reset()
+            formElement.reset()
           } catch (requestError) {
             setError(requestError.message || 'Could not send a password reset email.')
           } finally {

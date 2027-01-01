@@ -2,6 +2,12 @@
 
 RecruitFlow is a React + Vite recruitment platform with public job browsing, job details, applications, and recruiter/candidate workspaces. The browser app uses Supabase Auth and Postgres when configured. Database access is limited by the included Row Level Security migration.
 
+## Delivery status
+
+The repository contains candidate, recruiter, and administrator interfaces, but hosted database behavior has not been verified. The SQL in `supabase/migrations/` and `supabase/proposals/` must be compared with an isolated staging schema before release. Phase 2 proposals are not applied by this application or by Netlify. The administrator interface depends on the Phase 2 functions and policies.
+
+See [PROJECT_COMPLETION_TRACKER.md](PROJECT_COMPLETION_TRACKER.md) for verified checks and blockers, and the handover and deployment documents below for operational details.
+
 ## Project origin
 
 RecruitFlow originated as a recruitment learning project focused on React, UI/UX design and practical recruitment workflows. The repository later expanded to the implementation and database setup documented below. This README describes the current implementation and should be used for setup and deployment instructions.
@@ -33,7 +39,7 @@ Before applying database changes to an existing Supabase project:
 3. Compare the live database with the checked-in migration files.
 4. Use a reviewed migration plan and an isolated staging database before any approved production migration.
 
-The files `supabase/migrations/202610120001_recruitflow.sql` and `supabase/migrations/202611290002_completion.sql` are checked-in migration proposals for the project baseline. They must not be assumed to have been applied in production. Do not rerun the initial migration or run migration repair until live-schema equivalence is established.
+The files `supabase/migrations/202610120001_recruitflow.sql` and `supabase/migrations/202611290002_completion.sql` define the project baseline. Migration 1 was reported successful in the new disposable staging project and its resulting objects were read-only compared with the file; its private execution provenance record and independent review remain pending. Migration 2 has not been executed or authorized. No production migration is claimed.
 
 The files under `supabase/proposals/` are staging-only migration drafts for application withdrawal and multi-role administration. They are not part of the normal migration runner and must not be applied until each draft is reviewed against the reconciled live schema.
 
@@ -54,7 +60,7 @@ In Supabase Dashboard → Authentication → URL Configuration, set the Site URL
 3. Configure SPA history fallback to serve `index.html` for client routes. The repo includes `public/_redirects` for hosts that support Netlify redirect rules.
 4. Set the deployed origin in Supabase Auth URL Configuration and verify the migration and RLS policies in the target Supabase project.
 
-No hosted migration has been applied or verified from this workspace. The app requires the SQL setup above before signup, job management, and applications can operate.
+The clean staging project has not passed the combined baseline gate. Do not assume that a reported Migration 1 execution means the remaining baseline migration or Phase 2 proposals are installed. See [database migration status](DATABASE_MIGRATION_STATUS.md) and the [completion tracker](PROJECT_COMPLETION_TRACKER.md).
 
 ### Existing browser demo data
 
@@ -67,3 +73,22 @@ npm run build
 npm run lint
 npm test
 ```
+
+More complete acceptance status is recorded in [TESTING_REPORT.md](TESTING_REPORT.md). Current local unit tests, lint, and build pass. Real Supabase flows, end-to-end browser tests, and production deployment checks remain unverified.
+
+## Project documentation
+
+- [Project roadmap](PROJECT_ROADMAP.md)
+- [Project history](PROJECT_HISTORY.md)
+- [System architecture](SYSTEM_ARCHITECTURE.md)
+- [Database documentation](DATABASE_DOCUMENTATION.md)
+- [Security documentation](SECURITY_DOCUMENTATION.md)
+- [Deployment guide](DEPLOYMENT_GUIDE.md)
+- [Testing report](TESTING_REPORT.md)
+- [Candidate and recruiter guide](CLIENT_USER_GUIDE.md)
+- [Administrator guide](ADMIN_GUIDE.md)
+- [Maintenance guide](MAINTENANCE_GUIDE.md)
+- [Handover checklist](HANDOVER_CHECKLIST.md)
+- [Production readiness](PRODUCTION_READINESS.md)
+- [Database migration status](DATABASE_MIGRATION_STATUS.md)
+- [SEO guide](SEO_GUIDE.md)

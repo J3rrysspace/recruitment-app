@@ -1,12 +1,17 @@
-﻿import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useRecruitFlowData } from '../data/useRecruitFlowData'
 import ConfirmDialog from '../components/ConfirmDialog'
 
+import { updatePageMetadata } from '../lib/pageMetadata'
+
 const emptyForm = { title: '', department: '', location: '', type: 'Full-time', status: 'Open', description: '' }
 
 function Jobs() {
-  const { jobs, applications, addJob, updateJob, deleteJob, loading, error } = useRecruitFlowData()
+  useEffect(() => {
+    updatePageMetadata({ title: 'Manage Jobs | RecruitFlow', description: 'Manage your RecruitFlow job listings.', canonicalPath: '/jobs', robots: 'noindex, nofollow' })
+  }, [])
+  const { jobs, applications, addJob, updateJob, loading, error } = useRecruitFlowData()
   const [busy, setBusy] = useState(false)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('All statuses')
@@ -14,7 +19,7 @@ function Jobs() {
   const [editingJobId, setEditingJobId] = useState(null)
   const [form, setForm] = useState(emptyForm)
   const [formError, setFormError] = useState('')
-  const [pendingDeleteJob, setPendingDeleteJob] = useState(null)
+  const [jobToClose, setJobToClose] = useState(null)
 
   const counts = useMemo(() => ({
     total: jobs.length,
@@ -69,9 +74,9 @@ function Jobs() {
 
   async function removeJob(job) {
     setBusy(true)
-    await deleteJob(job.id)
+    await updateJob(job.id, { status: 'Closed' })
     setBusy(false)
-    setPendingDeleteJob(null)
+    setJobToClose(null)
   }
 
   return (
@@ -131,7 +136,7 @@ function Jobs() {
                     <td data-label="Employment type">{job.type}</td>
                     <td data-label="Applicants">{applications.filter((application) => application.jobId === job.id).length}</td>
                     <td data-label="Status"><span className={`job-status ${job.status.toLowerCase()}`}>{job.status}</span></td>
-                    <td data-label="Actions" className="jobs-actions"><button type="button" onClick={() => openEditJobForm(job)}>Edit</button>{job.status !== 'Draft' && <button type="button" onClick={() => changeJobStatus(job)}>{job.status === 'Open' ? 'Close' : 'Reopen'}</button>}<button type="button" className="delete-job-button" onClick={() => setPendingDeleteJob(job)} disabled={busy}>Delete</button></td>
+                    <td data-label="Actions" className="jobs-actions"><button type="button" onClick={() => openEditJobForm(job)}>Edit</button>{job.status !== 'Draft' && <button type="button" onClick={() => job.status === 'Open' ? setJobToClose(job) : changeJobStatus(job)} disabled={busy}>{job.status === 'Open' ? 'Close' : 'Reopen'}</button>}</td>
                   </tr>
                 ))}
                 {!loading && filteredJobs.length === 0 && <tr><td className="jobs-empty" colSpan="7">No jobs match your search. Try changing your search or status filter.</td></tr>}
@@ -160,13 +165,13 @@ function Jobs() {
         </div>
       )}
       <ConfirmDialog
-        open={Boolean(pendingDeleteJob)}
-        title="Delete job?"
-        description={pendingDeleteJob ? `Deleting "${pendingDeleteJob.title}" will also remove its applications under the current database baseline.` : ''}
-        confirmLabel="Delete"
+        open={Boolean(jobToClose)}
+        title="Close job?"
+        description={jobToClose ? `Close "${jobToClose.title}" while preserving its applications and historical records.` : ''}
+        confirmLabel="Close"
         busy={busy}
-        onCancel={() => setPendingDeleteJob(null)}
-        onConfirm={() => removeJob(pendingDeleteJob)}
+        onCancel={() => setJobToClose(null)}
+        onConfirm={() => removeJob(jobToClose)}
       />
     </div>
   )
