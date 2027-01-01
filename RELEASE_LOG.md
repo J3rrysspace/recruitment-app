@@ -147,13 +147,13 @@
 **Status:** Preview ready and staging target verified; public/read-only checks passed; authenticated acceptance is blocked on staging test accounts.
 
 **Evidence**
-- Netlify Deploy Preview for PR #2 is ready at `https://deploy-preview-2--silver-llama-a7f816.netlify.app/`, built from feature branch commit `f604da8`.
+- The immutable preview build tested was `https://6b3764a7c9fc5f4907210ae1--silver-llama-a7f816.netlify.app/` at commit `f604da8`. The current PR alias `https://deploy-preview-2--silver-llama-a7f816.netlify.app/` is also ready after the subsequent log-only commit.
 - Inspected the emitted app bundle without displaying keys: it contains the staging Supabase project URL and not the production project URL.
 - Preview landing page and public careers page loaded. Careers currently shows zero open roles.
 - As a logged-out visitor, `/candidate` redirected to `/login`; `/admin` rendered the not-found page. The password-reset form loaded.
 - At a 390x844 viewport, careers and signup pages had no horizontal overflow.
-- Signup UI only creates candidate accounts. No accounts or application/job records have been created. Auth email delivery, registration/login completion, recruiter flows, job management, applications/status transitions, cross-account isolation, draft/closed-job rejection, and authenticated mobile layouts remain untested.
+- Signup UI only creates candidate accounts. A test signup using a reserved `example.com` address was rejected as invalid; no account or application/job records were created. The user confirmed staging auto-confirms signups, but valid unique test email addresses are still needed. Auth email delivery, registration/login completion, recruiter flows, job management, applications/status transitions, cross-account isolation, draft/closed-job rejection, and authenticated mobile layouts remain untested.
 - GitHub `verify` passed for `f604da8`; Netlify reports the Deploy Preview ready.
 - Netlify also published `main` commit `eeaba11` to production after the user's explicit approval to link the repository with production risk. No database migration, merge, auth change, or production environment-variable change occurred.
 
-**Next:** Obtain staging-only test accounts/inbox access (including two recruiter accounts; public signup cannot create them), then run the remaining acceptance cases on the preview. Do not use production accounts or data.
+**Next:** Obtain valid staging test emails and two recruiter test accounts (public signup creates candidates only). Promote recruiter fixtures only through the staging admin process, then run the remaining acceptance cases on the preview. Do not use production accounts or data.
